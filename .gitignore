@@ -1,0 +1,105 @@
+# =========================
+# Visual Studio / C++
+# =========================
+
+# Visual Studio の作業用フォルダ
+.vs/
+
+# ビルド結果
+Debug/
+Release/
+x64/
+x86/
+ARM/
+ARM64/
+bin/
+obj/
+[Bb]uild/
+[Bb]uilds/
+
+# Visual Studio 生成ファイル
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+
+# C++ 中間ファイル
+*.obj
+*.o
+*.pch
+*.pdb
+*.ipch
+*.iobj
+*.ipdb
+*.ilk
+*.idb
+*.tlog
+*.lastbuildstate
+*.log
+
+# 実行ファイル・ライブラリ
+*.exe
+*.dll
+*.lib
+*.exp
+*.so
+*.dylib
+*.a
+
+# Visual Studio キャッシュ
+.vscode/
+.vsidx
+*.VC.db
+*.VC.VC.opendb
+*.opensdf
+*.sdf
+
+# =========================
+# DirectX / Windows SDK 関連
+# =========================
+
+# HLSL / Shader のビルド成果物
+*.cso
+*.fxo
+*.spv
+
+# DirectXTex / DirectXTK などの一時生成物がある場合
+GeneratedFiles/
+Generated/
+Temp/
+
+# =========================
+# CMake を使う場合
+# =========================
+
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+out/
+
+# =========================
+# NuGet を使う場合
+# =========================
+
+packages/
+*.nupkg
+
+# =========================
+# OS / Editor
+# =========================
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# JetBrains Rider / CLion など
+.idea/
+
+# VS Code は設定を共有したい場合もあるので注意
+# 完全に無視したいなら .vscode/ を有効にする
