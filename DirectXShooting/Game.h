@@ -28,8 +28,8 @@ private:
 	//DirectXの初期化
 	void InitializeDirectX(HWND hwnd);
 private:
-	//DIrectXの基本構成
-	Microsoft::WRL::ComPtr<ID3D10Device> device;
+	//DirectXの基本構成
+	Microsoft::WRL::ComPtr<ID3D11Device> device;
 	Microsoft::WRL::ComPtr<ID3D11DeviceContext> deviceContext;
 	Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
 	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTargetView;

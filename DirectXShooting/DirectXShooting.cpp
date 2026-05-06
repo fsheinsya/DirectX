@@ -17,6 +17,8 @@ const int HEIGHT = 800;
 
 Game g_game;
 
+HWND g_hwnd = nullptr;
+
 // このコード モジュールに含まれる関数の宣言を転送します:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int);
@@ -45,7 +47,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     }
 
     //ゲームシステムの初期化の実行
-    g_game.Initialize();
+    g_game.Initialize(g_hwnd);
 
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_DIRECTXSHOOTING));
 
@@ -129,6 +131,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    {
       return FALSE;
    }
+
+   g_hwnd = hWnd;
 
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
