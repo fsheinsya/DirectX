@@ -13,7 +13,24 @@ public:
 
 	void Render();
 private:
-	//プレイヤーの情報の保持
+	//DirectXの初期化
+	void InitializeDirectX(HWND hwnd);
+
+	//プレイヤーの頂点バッファ
+	void CreatePlayerVertexBuffer();
+
+	//HLSLファイルを使ってシェーダーを作成
+	void CreateShaders();
+
+	//座標情報を定義をする？
+	struct Vertex
+	{
+		float x;
+		float y;
+		float z;
+	};
+
+	//プレイヤーの位置情報の保持
 	struct Player
 	{
 		float x;//中心のX座標
@@ -25,12 +42,19 @@ private:
 
 	Player player;
 
-	//DirectXの初期化
-	void InitializeDirectX(HWND hwnd);
+	
 private:
 	//DirectXの基本構成
 	Microsoft::WRL::ComPtr<ID3D11Device> device;
 	Microsoft::WRL::ComPtr<ID3D11DeviceContext> deviceContext;
 	Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
 	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTargetView;
+
+	//描画用のバッファを用意する
+	Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
+
+	//シェーダーを用意する
+	Microsoft::WRL::ComPtr<ID3D11VertexShader> vertexShader;
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> pixelShader;
+	Microsoft::WRL::ComPtr<ID3D11InputLayout> inputLayout;
 };

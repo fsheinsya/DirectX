@@ -1,7 +1,10 @@
 #include "Game.h"
+#include <string>
+#include <d3dcompiler.h>
 
 #pragma comment(lib,"d3d11.lib")
 #pragma comment(lib,"dxgi.lib")
+#pragma comment(lib,"d3dcompiler.lib")
 
 //ゲームの初期化
 void Game::Initialize(HWND hwnd)
@@ -15,7 +18,10 @@ void Game::Initialize(HWND hwnd)
 	player.height = 40.0f;
 	player.speed = 300.0f;
 
-	
+	//GPUバッファの呼び出し
+	CreatePlayerVertexBuffer();
+
+	CreateShaders();
 }
 
 //プレイヤーの移動処理
@@ -24,7 +30,7 @@ void Game::Update()
 
 }
 
-//描画処理
+//ゲームの描画処理
 void Game::Render()
 {
 	//背景色
@@ -35,13 +41,57 @@ void Game::Render()
 		1.0f //A
 	};
 
+
 	//色を塗りつぶす
 	deviceContext->ClearRenderTargetView(
-			renderTargetView.Get(),
-			clearColor
-			);
+		renderTargetView.Get(),
+		clearColor
+	);
 
-	//描画した結果を画面に
+	//ブレイヤーを描画をする
+	UINT stride = sizeof(Vertex);
+
+	UINT offset = 0;
+
+	// C++側の Vertex と HLSL側の VSInput の対応表をセットする
+	deviceContext->IASetInputLayout(inputLayout.Get());
+
+	// 頂点バッファをセットする
+	// 「この頂点データを使って描画してください」という命令
+	deviceContext->IASetVertexBuffers(
+		0,                       // スロット番号。今回は0
+		1,                       // 頂点バッファの数。今回は1個
+		vertexBuffer.GetAddressOf(),
+		&stride,                 // 1頂点のサイズ
+		&offset                  // 読み始め位置
+	);
+
+	//先刻の三角形を描画をする
+	deviceContext->IASetPrimitiveTopology(
+		D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
+	);
+
+	deviceContext->VSSetShader(
+		vertexShader.Get(),
+		nullptr,
+		0
+	);
+
+	//頂点シェーダーを用意する
+	deviceContext->PSSetShader(
+		pixelShader.Get(),
+		nullptr,
+		0
+	);
+
+	deviceContext->Draw(
+		6,//頂点の数
+		0//頂点の番号
+	);
+
+
+	//描画した結果を画面に ここで定義した情報をアプリに表示させる。
+	//バックバッファをウィンドウに表示させる。
 	swapChain->Present(1, 0);
 }
 
@@ -143,4 +193,169 @@ if (FAILED(hr))
 
 	deviceContext->RSSetViewports(1, &viewport);
 
+}
+
+void Game::CreatePlayerVertexBuffer()
+{
+	//プレイヤーの座標計算
+	float left = player.x - player.width / 2.0f;
+	float right = player.x + player.width / 2.0f;
+	float top = player.y - player.height / 2.0f;
+	float bottom = player.y + player.height / 2.0f;
+
+	//auto=型の推論
+	//全体的な画面の座標を取得しているのかな？
+	auto ConvertX = [](float x)
+		{
+			return (x / 600.0f) * 2.0f - 1.0f;
+		};
+
+	auto ConvertY = [](float y)
+		{
+			return 1.0f - (y / 800.0f) * 2.0f;
+		};
+
+	//2つの三角形を作って四角を作っている
+	Vertex vertices[6] =
+	{
+		// 三角形1
+		// 左上 → 右上 → 左下 の順にする
+		{ ConvertX(left),  ConvertY(top),    0.0f }, // 左上
+		{ ConvertX(right), ConvertY(top),    0.0f }, // 右上
+		{ ConvertX(left),  ConvertY(bottom), 0.0f }, // 左下
+
+		// 三角形2
+		// 右上 → 右下 → 左下 の順にする
+		{ ConvertX(right), ConvertY(top),    0.0f }, // 右上
+		{ ConvertX(right), ConvertY(bottom), 0.0f }, // 右下
+		{ ConvertX(left),  ConvertY(bottom), 0.0f }, // 左下
+	};
+
+	D3D11_BUFFER_DESC bufferDesc = {};
+
+	//頂点を表示させる
+	bufferDesc.ByteWidth = sizeof(Vertex) * 6;
+
+	//GPUがよく使うバッファとして作る
+	bufferDesc.Usage = D3D11_USAGE_DEFAULT;
+
+	//頂点
+	bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+
+	//CPUから直接書き換えない
+	bufferDesc.CPUAccessFlags = 0;
+
+	//特別なオプションは使わない（らしい）
+	bufferDesc.MiscFlags = 0;
+
+	//構造体バッファ（？）は使用しないらしいです
+	bufferDesc.StructureByteStride = 0;
+
+	//データを入れる場所を作る
+	D3D11_SUBRESOURCE_DATA initData = {};
+
+	initData.pSysMem = vertices;
+
+	HRESULT hr = device->CreateBuffer(
+		&bufferDesc,
+		&initData,
+		vertexBuffer.GetAddressOf()
+	);
+}
+
+void Game::CreateShaders()
+{
+	Microsoft::WRL::ComPtr<ID3DBlob> vsBlob;
+	Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
+
+	Microsoft::WRL::ComPtr<ID3DBlob> psBlob;
+
+	HRESULT hr = D3DCompileFromFile(
+		L"PlayerShader.hlsl",     // 読み込むHLSLファイル
+		nullptr,                  // マクロは使わない
+		nullptr,                  // includeも特に使わない
+		"VSMain",                 // HLSL内の頂点シェーダー関数名
+		"vs_5_0",                 // 頂点シェーダーのバージョン
+		0,                        // コンパイルオプション
+		0,                        // エフェクトオプション
+		vsBlob.GetAddressOf(),    // コンパイル成功時の結果
+		errorBlob.GetAddressOf()  // エラー情報
+	);
+
+	if (FAILED(hr))
+	{
+		MessageBoxA(nullptr, "頂点シェーダーのコンパイルに失敗しました", "Error", MB_OK);
+		return;
+	}
+
+	hr = device->CreateVertexShader(
+		vsBlob->GetBufferPointer(), // コンパイル済みシェーダーの中身
+		vsBlob->GetBufferSize(),    // コンパイル済みシェーダーのサイズ
+		nullptr,
+		vertexShader.GetAddressOf()
+	);
+
+	if (FAILED(hr))
+	{
+		MessageBoxA(nullptr, "頂点シェーダーの作成に失敗しました", "Error", MB_OK);
+		return;
+	}
+
+	hr = D3DCompileFromFile(
+		L"PlayerShader.hlsl",     // 読み込むHLSLファイル
+		nullptr,
+		nullptr,
+		"PSMain",                 // HLSL内のピクセルシェーダー関数名
+		"ps_5_0",                 // ピクセルシェーダーのバージョン
+		0,
+		0,
+		psBlob.GetAddressOf(),
+		errorBlob.GetAddressOf()
+	);
+
+	if (FAILED(hr))
+	{
+		MessageBoxA(nullptr, "ピクセルシェーダーのコンパイルに失敗しました", "Error", MB_OK);
+		return;
+	}
+
+	hr = device->CreatePixelShader(
+		psBlob->GetBufferPointer(),
+		psBlob->GetBufferSize(),
+		nullptr,
+		pixelShader.GetAddressOf()
+	);
+
+	if (FAILED(hr))
+	{
+		MessageBoxA(nullptr, "ピクセルシェーダーの作成に失敗しました", "Error", MB_OK);
+		return;
+	}
+
+	D3D11_INPUT_ELEMENT_DESC layout[] =
+	{
+		{
+			"POSITION",              // HLSL側の semantic。float3 position : POSITION; と対応
+			0,                       // POSITION0 の 0
+			DXGI_FORMAT_R32G32B32_FLOAT, // float x, y, z の3つ
+			0,                       // 入力スロット
+			0,                       // Vertex構造体の先頭から読む
+			D3D11_INPUT_PER_VERTEX_DATA, // 頂点ごとのデータ
+			0
+		}
+	};
+
+	hr = device->CreateInputLayout(
+		layout,                    // 入力レイアウトの設定
+		1,                         // 要素数。今回は POSITION だけなので1
+		vsBlob->GetBufferPointer(),// 頂点シェーダーのコンパイル結果
+		vsBlob->GetBufferSize(),
+		inputLayout.GetAddressOf()
+	);
+
+	if (FAILED(hr))
+	{
+		MessageBoxA(nullptr, "InputLayoutの作成に失敗しました", "Error", MB_OK);
+		return;
+	}
 }

@@ -12,8 +12,8 @@ HINSTANCE hInst;                                // 現在のインターフェ�
 WCHAR szTitle[MAX_LOADSTRING];                  // タイトル バーのテキスト
 WCHAR szWindowClass[MAX_LOADSTRING];            // メイン ウィンドウ クラス名
 
-const int WIDTH = 600;
-const int HEIGHT = 800;
+const int WIDTH = 600;//ウィンドウの大きさを指定
+const int HEIGHT = 800;//横の大きさを指定
 
 Game g_game;
 
@@ -132,6 +132,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
       return FALSE;
    }
 
+   //DirectXを描画をするために、windowsに渡している
    g_hwnd = hWnd;
 
    ShowWindow(hWnd, nCmdShow);
