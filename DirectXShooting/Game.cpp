@@ -27,7 +27,22 @@ void Game::Initialize(HWND hwnd)
 //プレイヤーの移動処理
 void Game::Update()
 {
+	//動きの速さを調整する
+	float moveSpeed = 5.0f;
 
+	//左キー入力
+	if (GetAsyncKeyState(VK_LEFT) & 0x8000)
+	{
+		player.x -= moveSpeed;
+	}
+
+	//右キー入力
+	if (GetAsyncKeyState(VK_RIGHT) & 0x8000)
+	{
+		player.x += moveSpeed;
+	}
+
+	UpdatePlayerVertexBuffer();
 }
 
 //ゲームの描画処理
@@ -237,13 +252,16 @@ void Game::CreatePlayerVertexBuffer()
 	bufferDesc.ByteWidth = sizeof(Vertex) * 6;
 
 	//GPUがよく使うバッファとして作る
-	bufferDesc.Usage = D3D11_USAGE_DEFAULT;
+	//DEFALUTからDYNAMICにする
+	//固定値から変数にする7イメージ？
+	bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
 
 	//頂点
 	bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 
 	//CPUから直接書き換えない
-	bufferDesc.CPUAccessFlags = 0;
+	//=>書き換えるように変更
+	bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 
 	//特別なオプションは使わない（らしい）
 	bufferDesc.MiscFlags = 0;
@@ -358,4 +376,65 @@ void Game::CreateShaders()
 		MessageBoxA(nullptr, "InputLayoutの作成に失敗しました", "Error", MB_OK);
 		return;
 	}
+}
+
+//ゲームの更新処理に関するバッファ
+void Game::UpdatePlayerVertexBuffer()
+{
+	// player.x, player.y は「四角形の中心座標」
+	// width, height から四角形の端の座標を計算する
+	float left = player.x - player.width / 2.0f;
+	float right = player.x + player.width / 2.0f;
+	float top = player.y - player.height / 2.0f;
+	float bottom = player.y + player.height / 2.0f;
+
+	auto ConvertX = [](float x)
+		{
+			return (x / 600.0f) * 2.0f - 1.0f;
+		};
+
+	auto ConvertY = [](float y)
+		{
+			return 1.0f - (y / 800.0f) * 2.0f;
+		};
+
+	Vertex vertices[6] =
+	{
+		// 三角形1
+	   { ConvertX(left),  ConvertY(top),    0.0f }, // 左上
+	   { ConvertX(right), ConvertY(top),    0.0f }, // 右上
+	   { ConvertX(left),  ConvertY(bottom), 0.0f }, // 左下
+
+	   // 三角形2
+	   { ConvertX(right), ConvertY(top),    0.0f }, // 右上
+	   { ConvertX(right), ConvertY(bottom), 0.0f }, // 右下
+	   { ConvertX(left),  ConvertY(bottom), 0.0f }, // 左下
+	};
+
+	// GPU側の vertexBuffer をCPUから書き換えるための情報
+	D3D11_MAPPED_SUBRESOURCE mappedResource = {};
+
+	HRESULT hr = deviceContext->Map(
+		vertexBuffer.Get(),
+		0,
+		D3D11_MAP_WRITE_DISCARD,
+		0,
+		&mappedResource
+	);
+
+	// Map に失敗した場合は、頂点バッファを書き換えられない
+	if (FAILED(hr))
+	{
+		MessageBoxW(
+			nullptr,
+			L"頂点バッファの更新に失敗しました",
+			L"Map Error",
+			MB_OK
+		);
+		return;
+	}
+
+	memcpy(mappedResource.pData, vertices, sizeof(vertices));
+
+	deviceContext->Unmap(vertexBuffer.Get(), 0);
 }

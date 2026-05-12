@@ -7,8 +7,11 @@
 class Game
 {
 public:
+	//ゲームの初期設定を行う
 	void Initialize(HWND hwnd);
 
+	//サイト等で調べたらExecuteで表現されているのですが、
+	// 今回はunity等と同じupdateで表現
 	void Update();
 
 	void Render();
@@ -18,6 +21,9 @@ private:
 
 	//プレイヤーの頂点バッファ
 	void CreatePlayerVertexBuffer();
+
+	//プレイヤーの更新
+	void UpdatePlayerVertexBuffer();
 
 	//HLSLファイルを使ってシェーダーを作成
 	void CreateShaders();
