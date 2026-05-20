@@ -4,11 +4,14 @@
 #include <d3d11.h>
 #include <wrl/client.h>
 
+#include <chrono>
+
 class Game
 {
 public:
 	//ゲームの初期設定を行う
 	void Initialize(HWND hwnd);
+
 
 	//サイト等で調べたらExecuteで表現されているのですが、
 	// 今回はunity等と同じupdateで表現
@@ -63,4 +66,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11VertexShader> vertexShader;
 	Microsoft::WRL::ComPtr<ID3D11PixelShader> pixelShader;
 	Microsoft::WRL::ComPtr<ID3D11InputLayout> inputLayout;
+
+	// タイマー用
+	std::chrono::steady_clock::time_point lastTime;
 };

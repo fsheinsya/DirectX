@@ -1,6 +1,10 @@
 #include "Game.h"
-#include <string>
 #include <d3dcompiler.h>
+
+
+//STL
+#include <iostream>
+#include <string>
 
 #pragma comment(lib,"d3d11.lib")
 #pragma comment(lib,"dxgi.lib")
@@ -18,6 +22,8 @@ void Game::Initialize(HWND hwnd)
 	player.height = 40.0f;
 	player.speed = 300.0f;
 
+	lastTime = std::chrono::steady_clock::now();
+
 	//GPUバッファの呼び出し
 	CreatePlayerVertexBuffer();
 
@@ -27,19 +33,40 @@ void Game::Initialize(HWND hwnd)
 //プレイヤーの移動処理
 void Game::Update()
 {
-	//動きの速さを調整する
-	float moveSpeed = 5.0f;
+	// 現在時刻を取得
+	auto now = std::chrono::steady_clock::now();
+
+	// 前フレームからの経過時間を秒単位で計算
+	float deltaTime = std::chrono::duration<float>(now - lastTime).count();
+
+	// 次フレームのために現在時刻を保存
+	lastTime = now;
+
+	//画面外に出ないようにするためにブレイヤーの半分の幅を求めている
+	float halfWidth = player.width / 2.0f;
 
 	//左キー入力
 	if (GetAsyncKeyState(VK_LEFT) & 0x8000)
 	{
-		player.x -= moveSpeed;
+		player.x -= player.speed * deltaTime;
 	}
 
 	//右キー入力
 	if (GetAsyncKeyState(VK_RIGHT) & 0x8000)
 	{
-		player.x += moveSpeed;
+		player.x += player.speed * deltaTime;
+	}
+
+	//左端の画面外への制限
+	if (player.x < halfWidth)
+	{
+		player.x = halfWidth;
+	}
+
+	//右端の画面外への制限
+	if (player.x > 600.0f - halfWidth)
+	{
+		player.x = 600.0f - halfWidth;
 	}
 
 	UpdatePlayerVertexBuffer();

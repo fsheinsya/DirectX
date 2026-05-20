@@ -12,12 +12,12 @@ HINSTANCE hInst;                                // 現在のインターフェ�
 WCHAR szTitle[MAX_LOADSTRING];                  // タイトル バーのテキスト
 WCHAR szWindowClass[MAX_LOADSTRING];            // メイン ウィンドウ クラス名
 
-const int WIDTH = 600;//ウィンドウの大きさを指定
-const int HEIGHT = 800;//横の大きさを指定
+const int WIDTH = 600;
+const int HEIGHT = 800;
+
+HWND hwnd;
 
 Game g_game;
-
-HWND g_hwnd = nullptr;
 
 // このコード モジュールに含まれる関数の宣言を転送します:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
@@ -47,7 +47,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     }
 
     //ゲームシステムの初期化の実行
-    g_game.Initialize(g_hwnd);
+    g_game.Initialize(hwnd);
 
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_DIRECTXSHOOTING));
 
@@ -114,7 +114,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
    hInst = hInstance; // グローバル変数にインスタンス ハンドルを格納する
 
-   HWND hWnd = CreateWindowW(
+   hwnd = CreateWindowW(
        szWindowClass, 
        szTitle, 
        WS_OVERLAPPEDWINDOW,
@@ -127,16 +127,13 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
        hInstance, 
        nullptr);
 
-   if (!hWnd)
+   if (!hwnd)
    {
       return FALSE;
    }
 
-   //DirectXを描画をするために、windowsに渡している
-   g_hwnd = hWnd;
-
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
+   ShowWindow(hwnd, nCmdShow);
+   UpdateWindow(hwnd);
 
    return TRUE;
 }
